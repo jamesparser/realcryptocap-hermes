@@ -1,0 +1,19 @@
+name: realcryptocap
+version: 1.0.0
+description: Live crypto prices, real market cap rankings (no stablecoins, wrapped or tokenized assets) and AI market briefs from RealCryptoCap. Free, no API key needed.
+author: Node0 Data Systems / RealCryptoCap
+license: MIT
+homepage: https://realcryptocap.com
+tags: [crypto, market-data, prices, finance]
+requires_hermes: ">=0.23.0"
+provides_tools:
+  - rcc_price
+  - rcc_top
+  - rcc_market_brief
+provides_hooks: []
+config_schema:
+  api_key:
+    type: secret
+    env: REALCRYPTOCAP_API_KEY
+    label: RealCryptoCap API key (optional)
+    description: "Optional. A Pro/Ultra key from realcryptocap.com/api raises the Top list from 50 to 500 coins."
