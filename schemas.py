@@ -54,3 +54,32 @@ RCC_MARKET_BRIEF = {
         },
     },
 }
+
+
+# Pro / Ultra datasets (need a RealCryptoCap Pro or Ultra API key).
+PRO_DATASETS = {
+    "rcc_fear_greed": ("fear-greed", "Crypto Fear & Greed index",
+        "Crypto Fear & Greed index from RealCryptoCap: current reading, classification and recent history."),
+    "rcc_derivatives": ("derivatives", "Derivatives data",
+        "Bitcoin and crypto derivatives from RealCryptoCap: funding rates, open interest and long/short ratios."),
+    "rcc_etf_flows": ("etf-flows", "ETF flows",
+        "Spot Bitcoin and Ethereum ETF net flows from RealCryptoCap: latest day, recent history and totals."),
+    "rcc_signals": ("signals", "RealCryptoCap trading signals",
+        "RealCryptoCap market signals: RCI signal score, momentum and risk gauges for the crypto market."),
+    "rcc_global_liquidity": ("global-liquidity", "Global liquidity",
+        "Global liquidity (central bank balance sheets and money supply) versus Bitcoin, from RealCryptoCap."),
+    "rcc_stablecoins": ("stablecoins", "Stablecoin supply",
+        "Total stablecoin supply and recent changes from RealCryptoCap, a gauge of money entering or leaving crypto."),
+    "rcc_real_vs_reported": ("real-vs-reported", "Real vs reported market cap",
+        "RealCryptoCap real crypto market cap versus the headline reported market cap, with the excluded "
+        "categories (stablecoins, wrapped/staked receipts, tokenized assets)."),
+}
+
+
+def pro_schema(name: str) -> dict:
+    _, _, desc = PRO_DATASETS[name]
+    return {
+        "name": name,
+        "description": desc + " Included with RealCryptoCap Pro and Ultra (API key in plugin settings).",
+        "parameters": {"type": "object", "properties": {}},
+    }

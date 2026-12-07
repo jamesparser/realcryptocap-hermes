@@ -43,6 +43,9 @@ def register(ctx):
         name="rcc_market_brief", toolset="realcryptocap", schema=schemas.RCC_MARKET_BRIEF, handler=h.market_brief
     )
 
+    for name in schemas.PRO_DATASETS:
+        ctx.register_tool(name=name, toolset="realcryptocap", schema=schemas.pro_schema(name), handler=h.pro_dataset(name))
+
     ctx.register_command(
         "crypto",
         h.slash_crypto,

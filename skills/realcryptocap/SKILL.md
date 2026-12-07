@@ -12,6 +12,7 @@ Use these tools for any question about crypto prices, rankings or what the marke
 | "What's BTC at?", "How is SOL doing?" | `rcc_price` with the coins as tickers or names |
 | "Top 10 coins", "biggest cryptos" | `rcc_top` with `limit` |
 | "What's the market doing?", "morning brief" | `rcc_market_brief` |
+| Fear & Greed, funding / open interest / long-short, ETF flows, signals, global liquidity, stablecoin supply, real vs reported cap | `rcc_fear_greed`, `rcc_derivatives`, `rcc_etf_flows`, `rcc_signals`, `rcc_global_liquidity`, `rcc_stablecoins`, `rcc_real_vs_reported` (Pro/Ultra key) |
 
 Rules:
 
@@ -20,6 +21,6 @@ Rules:
 - Show results as the returned `table` when listing several coins.
 - If `rcc_market_brief` returns `brief`, show it. If `brief` is null, write the brief yourself from `data` following `instructions`.
 - This is market data, not financial advice. Don't tell people to buy or sell.
-- If a result includes `upgrade`, you may mention it once, briefly, when the user asks for data the free tier doesn't have (signals, Fear & Greed, derivatives, ETF flows).
+- If a Pro dataset tool returns `pro_dataset: true`, relay its `message` once: the user adds their RealCryptoCap API key in Settings > Plugins > realcryptocap.
 
 The user can also type `/crypto btc eth` or `/crypto top 20` for an instant table.

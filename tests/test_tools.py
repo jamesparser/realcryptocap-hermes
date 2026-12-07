@@ -15,7 +15,7 @@ spec = importlib.util.spec_from_file_location("rcc_plugin", ROOT / "__init__.py"
 rcc_plugin = importlib.util.module_from_spec(spec)
 sys.modules["rcc_plugin"] = rcc_plugin
 spec.loader.exec_module(rcc_plugin)
-from rcc_plugin.rcc_client import RCCClient  # noqa: E402
+from rcc_plugin.rcc_client import ProRequired, RCCClient  # noqa: E402
 from rcc_plugin.tools import Handlers  # noqa: E402
 
 
@@ -39,7 +39,14 @@ FIXTURE = {
 }
 
 
+PRO_KEY = "rci_validprokey123"
+
+
 def fake_fetch(url, api_key=None):
+    if "/api/v1/" in url:
+        if api_key != PRO_KEY:
+            raise ProRequired("401")
+        return {"resource": url.rsplit("/", 1)[-1], "data": {"history": list(range(100)), "value": 11}}
     for k, v in FIXTURE.items():
         if k in url:
             return v
@@ -72,8 +79,24 @@ def test_top_excludes_stables_and_wrapped():
 def test_top_limit_capped_free():
     out = json.loads(handlers().top({"limit": 400}))
     assert out["limited_to"] == 50
-    out = json.loads(handlers(key="k").top({"limit": 400}))
+    out = json.loads(handlers(key=PRO_KEY).top({"limit": 400}))
     assert "limited_to" not in out and out["tier"] == "pro" and "upgrade" not in out
+
+
+def test_made_up_key_is_free_tier():
+    out = json.loads(handlers(key="anything-at-all").top({"limit": 400}))
+    assert out["limited_to"] == 50 and out["tier"] == "free" and "upgrade" in out
+
+
+def test_pro_dataset_free_and_pro():
+    from rcc_plugin.schemas import PRO_DATASETS
+    for name in PRO_DATASETS:
+        free = json.loads(handlers().pro_dataset(name)({}))
+        assert free["pro_dataset"] and "message" in free and free["tier"] == "free"
+        junk = json.loads(handlers(key="fake").pro_dataset(name)({}))
+        assert junk["tier"] == "free"
+        pro = json.loads(handlers(key=PRO_KEY).pro_dataset(name)({}))
+        assert pro["tier"] == "pro" and len(pro["data"]["data"]["history"]) == 30
 
 
 def test_brief_with_llm_scrubs_pro_data():

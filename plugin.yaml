@@ -1,6 +1,6 @@
 name: realcryptocap
-version: 1.0.0
-description: Live crypto prices, real market cap rankings (no stablecoins, wrapped or tokenized assets) and AI market briefs from RealCryptoCap. Free, no API key needed.
+version: 1.1.0
+description: Live crypto prices, real market cap rankings (no stablecoins, wrapped or tokenized assets) and AI market briefs from RealCryptoCap, plus Pro/Ultra datasets (Fear & Greed, derivatives, ETF flows, signals, liquidity, stablecoins). Free tier needs no API key.
 author: Node0 Data Systems / RealCryptoCap
 license: MIT
 homepage: https://realcryptocap.com
@@ -10,10 +10,17 @@ provides_tools:
   - rcc_price
   - rcc_top
   - rcc_market_brief
+  - rcc_fear_greed
+  - rcc_derivatives
+  - rcc_etf_flows
+  - rcc_signals
+  - rcc_global_liquidity
+  - rcc_stablecoins
+  - rcc_real_vs_reported
 provides_hooks: []
 config_schema:
   api_key:
     type: secret
     env: REALCRYPTOCAP_API_KEY
     label: RealCryptoCap API key (optional)
-    description: "Optional. A Pro/Ultra key from realcryptocap.com/api raises the Top list from 50 to 500 coins."
+    description: "Optional. Your Pro/Ultra key from realcryptocap.com/account unlocks the Top 500 and the Pro datasets (Fear & Greed, derivatives, ETF flows, signals, liquidity, stablecoins, real vs reported cap)."

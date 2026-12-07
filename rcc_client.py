@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional
 
@@ -52,12 +53,21 @@ _PRO_ONLY_RE = re.compile(
 Fetcher = Callable[[str, Optional[str]], Any]
 
 
+class ProRequired(Exception):
+    """The request needs a valid RealCryptoCap Pro or Ultra API key."""
+
+
 def _http_get_json(url: str, api_key: Optional[str] = None) -> Any:
     req = urllib.request.Request(url, headers={"accept": "application/json", "user-agent": USER_AGENT})
     if api_key:
         req.add_header("Authorization", "Bearer " + api_key)
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 402, 403):
+            raise ProRequired(str(e.code))
+        raise
 
 
 class RCCClient:
@@ -65,6 +75,7 @@ class RCCClient:
         self._fetch = fetch
         self.api_key = (api_key or "").strip() or None
         self._cache: Dict[str, Any] = {}
+        self._pro_check: Dict[str, Any] = {}
 
     # ------------------------------------------------------------ plumbing
     def _get(self, path: str) -> Any:
@@ -113,9 +124,34 @@ class RCCClient:
             out.append(c)
         return out
 
+    # ------------------------------------------------------------ plan
+    def is_pro(self) -> bool:
+        """True when the API key is a valid RealCryptoCap Pro/Ultra key (checked on the server,
+        cached 10 minutes). A missing or made-up key is the free tier."""
+        if not self.api_key:
+            return False
+        hit = self._pro_check.get(self.api_key)
+        if hit and time.time() - hit[0] < 600:
+            return hit[1]
+        try:
+            self._fetch(RCC_BASE + "/api/v1/index", self.api_key)
+            ok = True
+        except ProRequired:
+            ok = False
+        except Exception:
+            return bool(hit and hit[1])  # network blip: keep the last answer, default free
+        self._pro_check[self.api_key] = (time.time(), ok)
+        return ok
+
     @property
     def max_top(self) -> int:
-        return 500 if self.api_key else 50
+        return 500 if self.is_pro() else 50
+
+    def pro_data(self, resource: str) -> Any:
+        """A RealCryptoCap Pro dataset from /api/v1/<resource>. Raises ProRequired without a valid key."""
+        if not self.api_key:
+            raise ProRequired("no key")
+        return self._get("/api/v1/" + resource)
 
     def top(self, limit: int = 10) -> List[Dict[str, Any]]:
         limit = max(1, min(int(limit or 10), self.max_top))

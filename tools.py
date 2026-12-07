@@ -6,7 +6,8 @@ import json
 import logging
 from typing import Any, Callable, Optional
 
-from .rcc_client import UPGRADE_LINE, RCCClient, fmt_pct, fmt_usd, parse_coins, table
+from .rcc_client import UPGRADE_LINE, ProRequired, RCCClient, fmt_pct, fmt_usd, parse_coins, table
+from .schemas import PRO_DATASETS
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,16 @@ def _err(msg: str) -> str:
 
 
 def _tier(client: RCCClient) -> str:
-    return "pro" if client.api_key else "free"
+    return "pro" if client.is_pro() else "free"
+
+
+def _clip(obj: Any, max_items: int = 30) -> Any:
+    """Keep large history arrays to the most recent entries so results stay readable."""
+    if isinstance(obj, list):
+        return [_clip(x, max_items) for x in obj[-max_items:]]
+    if isinstance(obj, dict):
+        return {k: _clip(v, max_items) for k, v in obj.items()}
+    return obj
 
 
 class Handlers:
@@ -55,7 +65,7 @@ class Handlers:
                     "Not in RealCryptoCap's native Top 600. Stablecoins, wrapped/staked and "
                     "tokenized assets are excluded on purpose."
                 )
-            if not client.api_key:
+            if not client.is_pro():
                 out["upgrade"] = UPGRADE_LINE
             return json.dumps(out)
         except Exception as e:  # network, bad data
@@ -80,7 +90,7 @@ class Handlers:
             }
             if capped:
                 out["limited_to"] = client.max_top
-            if not client.api_key:
+            if not client.is_pro():
                 out["upgrade"] = "Top 500 and more with a RealCryptoCap API key. " + UPGRADE_LINE
             return json.dumps(out)
         except Exception as e:
@@ -138,9 +148,32 @@ class Handlers:
         }
         if not composed:
             out["instructions"] = "Write the brief yourself from `data`, following: " + BRIEF_SYSTEM
-        if not client.api_key:
+        if not client.is_pro():
             out["upgrade"] = UPGRADE_LINE
         return json.dumps(out)
+
+    # Pro / Ultra datasets
+    def pro_dataset(self, name: str) -> Callable[..., str]:
+        resource, label, _ = PRO_DATASETS[name]
+
+        def handler(args: dict, **kwargs) -> str:
+            try:
+                client = self._client_factory()
+                data = client.pro_data(resource)
+                return json.dumps({"source": "realcryptocap.com", "tier": "pro", "dataset": label,
+                                   "data": _clip(data), "note": DISCLAIMER})
+            except ProRequired:
+                return json.dumps({
+                    "source": "realcryptocap.com", "tier": "free", "dataset": label, "pro_dataset": True,
+                    "message": "%s is included with RealCryptoCap Pro and Ultra. Add your RealCryptoCap API key "
+                               "(realcryptocap.com/account) in Settings > Plugins > realcryptocap." % label,
+                    "upgrade": UPGRADE_LINE,
+                })
+            except Exception as e:
+                logger.warning("%s failed: %s", name, e)
+                return _err("RealCryptoCap is unreachable right now: %s" % str(e)[:200])
+
+        return handler
 
     # /crypto slash command: instant table, no model call.
     def slash_crypto(self, raw_args: str) -> str:
